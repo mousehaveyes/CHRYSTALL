@@ -5,22 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>CHRYSTALL</title>
   <script>
+    const base = "/CHRYSTALL/";
     const routes = {
-      eyes: "https://drive.google.com/file/d/1xLguTGDkBgmYrG-2mb1eYu5QpywHBJjm/view?usp=drivesdk"
+      eyes: "https://drive.google.com/file/d/1xLguTGDkBgmYrG-2mb1eYu5QpywHBJjm/view?usp=drivesdk",
+      mouse: "https://youtu.be/8DBDWSzv-_g?is=ejLdgC689NxuORW3",
+      FULLCODE: "https://youtu.be/dQw4w9WgXcQ"
     };
-
-    // GitHub Pages project-site URL: /CHRYSTALL/<secret-word>
     const parts = window.location.pathname.split("/").filter(Boolean);
     const word = parts[parts.length - 1] || "";
-
-    if (routes[word]) {
+    if (word === "CODE") {
+      window.location.replace(base + "CODE/");
+    } else if (routes[word]) {
       window.location.replace(routes[word]);
     } else {
-      window.location.replace("/CHRYSTALL/");
+      window.location.replace(base);
     }
   </script>
 </head>
-<body>
-  <p>Returning to CHRYSTALL…</p>
-</body>
+<body><p>Returning to CHRYSTALL…</p></body>
 </html>
