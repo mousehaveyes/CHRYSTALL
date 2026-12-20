@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ASK CHRYSTALL</title>
+  <style>
+    :root {
+      --bg: #050507;
+      --fg: #f2f2f2;
+      --red: #ff2a2a;
+      --muted: rgba(255, 255, 255, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: "Courier New", Courier, monospace;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Космическая пыль / фон */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(1px 1px at 12% 18%, rgba(255,255,255,0.45), transparent),
+        radial-gradient(1px 1px at 78% 12%, rgba(255,255,255,0.3), transparent),
+        radial-gradient(1.5px 1.5px at 34% 42%, rgba(255,255,255,0.22), transparent),
+        radial-gradient(1px 1px at 88% 48%, rgba(255,255,255,0.35), transparent),
+        radial-gradient(1px 1px at 22% 76%, rgba(255,255,255,0.28), transparent),
+        radial-gradient(1.5px 1.5px at 66% 84%, rgba(255,255,255,0.25), transparent),
+        radial-gradient(circle at 50% 42%, #111117 0%, #050507 65%, #020203 100%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Лёгкие VHS-сканлайны и виньетка */
+    .scanlines {
+      position: fixed;
+      inset: 0;
+      background:
+        repeating-linear-gradient(
+          to bottom,
+          rgba(255, 255, 255, 0.02) 0px,
+          rgba(255, 255, 255, 0.02) 1px,
+          transparent 1px,
+          transparent 3px
+        );
+      box-shadow: inset 0 0 110px rgba(0, 0, 0, 0.92);
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    /* Угловые прицелы */
+    .reticle {
+      position: fixed;
+      width: 44px;
+      height: 44px;
+      pointer-events: none;
+      z-index: 12;
+      opacity: 0.45;
+    }
+    .reticle::before, .reticle::after {
+      content: "";
+      position: absolute;
+      background: #fff;
+    }
+    .reticle.tl { top: 14px; left: 14px; border-top: 1px solid #fff; border-left: 1px solid #fff; }
+    .reticle.tr { top: 14px; right: 14px; border-top: 1px solid #fff; border-right: 1px solid #fff; }
+    .reticle.bl { bottom: 14px; left: 14px; border-bottom: 1px solid #fff; border-left: 1px solid #fff; }
+    .reticle.br { bottom: 14px; right: 14px; border-bottom: 1px solid #fff; border-right: 1px solid #fff; }
+
+    /* Маленькие плюсики в углах */
+    .reticle .plus {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+    }
+    .reticle .plus::before, .reticle .plus::after {
+      content: "";
+      position: absolute;
+      background: rgba(255,255,255,0.65);
+    }
+    .reticle .plus::before { width: 10px; height: 1px; top: 4.5px; left: 0; }
+    .reticle .plus::after { width: 1px; height: 10px; left: 4.5px; top: 0; }
+    .tl .plus { top: 12px; left: 12px; }
+    .tr .plus { top: 12px; right: 12px; }
+    .bl .plus { bottom: 12px; left: 12px; }
+    .br .plus { bottom: 12px; right: 12px; }
+
+    /* Основной контейнер */
+    .app {
+      position: relative;
+      z-index: 5;
+      width: 100%;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 20px;
+      gap: 22px;
+      text-align: center;
+    }
+
+    /* Крыска */
+    .rat-wrap {
+      width: min(88vw, 390px);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin-bottom: 8px;
+      transition: opacity 0.6s ease;
+    }
+
+    .rat {
+      width: 100%;
+      max-height: 36dvh;
+      object-fit: contain;
+      filter: drop-shadow(0 0 18px rgba(255, 255, 255, 0.14));
+      animation: floatRat 5.2s ease-in-out infinite;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    @keyframes floatRat {
+      0%, 100% {
+        transform: translateY(-10px) rotate(-2deg);
+      }
+      50% {
+        transform: translateY(8px) rotate(2deg);
+      }
+    }
+
+    .rat-wrap.hidden {
+      opacity: 0;
+      transition: opacity 0.08s linear;
+    }
+
+    .rat-wrap.returning {
+      animation: flickerIn 0.7s steps(2, end) forwards;
+    }
+
+    @keyframes flickerIn {
+      0% { opacity: 0; }
+      20% { opacity: 0.7; }
+      35% { opacity: 0.1; }
+      60% { opacity: 0.9; }
+      75% { opacity: 0.3; }
+      100% { opacity: 1; }
+    }
+
+    /* Поле ввода */
+    form {
+      width: min(86vw, 360px);
+    }
+
+    .input-box {
+      position: relative;
+      width: 100%;
+      background: rgba(12, 12, 15, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.72);
+      box-shadow:
+        0 0 16px rgba(255, 255, 255, 0.08),
+        inset 0 0 14px rgba(0, 0, 0, 0.7);
+      padding: 12px 14px;
+    }
+
+    input {
+      width: 100%;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #fff;
+      font-family: "Courier New", Courier, monospace;
+      font-size: 18px;
+      letter-spacing: 0.08em;
+      caret-color: #fff;
+    }
+
+    input::placeholder {
+      color: rgba(255, 255, 255, 0.4);
+      letter-spacing: 0.16em;
+    }
+
+    /* Подпись */
+    .subtitle {
+      max-width: 340px;
+      font-size: 16px;
+      line-height: 1.45;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #f3f3f3;
+      text-shadow: 0 0 8px rgba(255, 255, 255, 0.16);
+      margin-top: -6px;
+    }
+
+    /* Красный вывод */
+    #out {
+      min-height: 3.4em;
+      max-width: 360px;
+      font-size: 13px;
+      line-height: 1.6;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--red);
+      text-shadow: 0 0 8px rgba(255, 42, 42, 0.45);
+      white-space: pre-wrap;
+      margin-top: 2px;
+    }
+
+    #out a {
+      color: #ff6b6b;
+      text-decoration: underline;
+    }
+
+    /* Сильный 1-секундный глитч всего экрана */
+    .heavy-glitch {
+      animation: screenGlitch 0.12s steps(2, end) infinite;
+    }
+
+    .heavy-glitch::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(255, 0, 40, 0.25) 0px,
+        rgba(0, 255, 255, 0.2) 3px,
+        transparent 6px,
+        transparent 14px
+      );
+      mix-blend-mode: screen;
+      pointer-events: none;
+      z-index: 99;
+      animation: bandShift 0.1s steps(3, end) infinite;
+    }
+
+    @keyframes screenGlitch {
+      0%   { transform: translate(0, 0); filter: invert(0) contrast(1.4); }
+      20%  { transform: translate(-8px, 4px) skewX(3deg); filter: invert(1) hue-rotate(140deg) contrast(2); }
+      40%  { transform: translate(7px, -5px) skewX(-4deg); filter: invert(0) contrast(2.2) saturate(3); }
+      60%  { transform: translate(-5px, -3px); filter: invert(1) contrast(1.8); }
+      80%  { transform: translate(9px, 3px) skewX(2deg); filter: invert(0) hue-rotate(-90deg) contrast(2.5); }
+      100% { transform: translate(0, 0); filter: invert(0); }
+    }
+
+    @keyframes bandShift {
+      0%   { transform: translateY(-10px); opacity: 0.9; }
+      50%  { transform: translateY(18px); opacity: 0.4; }
+      100% { transform: translateY(-4px); opacity: 0.85; }
+    }
+
+    /* Красная вспышка для stop */
+    .red-freeze {
+      background: #3a0005 !important;
+      animation: subtleShake 0.18s infinite;
+    }
+    @keyframes subtleShake {
+      0%, 100% { transform: translateX(0); }
+      50% { transform: translateX(3px); }
+    }
+  </style>
+</head>
+<body>
+  <div class="scanlines"></div>
+
+  <div class="reticle tl"><div class="plus"></div></div>
+  <div class="reticle tr"><div class="plus"></div></div>
+  <div class="reticle bl"><div class="plus"></div></div>
+  <div class="reticle br"><div class="plus"></div></div>
+
+  <main class="app" id="app">
+    <div class="rat-wrap" id="ratWrap">
+      <!-- Положи свою картинку рядом с index.html и назови её rat.png -->
+      <img src="rat.png" alt="Chrystall" class="rat" id="ratImg" />
+    </div>
+
+    <form id="f" autocomplete="off">
+      <div class="input-box">
+        <input id="inp" type="text" placeholder="|..." autocomplete="off" spellcheck="false" />
+      </div>
+    </form>
+
+    <div class="subtitle">
+      ASK CHRYSTALL... HE KNOWS<br />EVERYTHING
+    </div>
+
+    <div id="out">HE IS WATCHING.
+WAITING FOR TRANSMISSION...</div>
+  </main>
+
+  <script>
+    // Замени ссылку, когда сделаешь свой pastebin
+    const PASTEBIN_URL = "https://pastebin.com/your-link";
+
+    const DEFAULT_REPLIES = [
+      "WRONG.",
+      "HE DIDN'T LIKE THAT.",
+      "NOT YET.",
+      "TRY AGAIN."
+    ];
+
+    const RULES = {
+      "hello": { text: "I WAS ALREADY WATCHING." },
+      "hi": { text: "I WAS ALREADY WATCHING." },
+      "привет": { text: "Я УЖЕ СМОТРЕЛ." },
+
+      "chrystall": { text: "YES. ASK FASTER." },
+      "кристалл": { text: "ДА. СПРАШИВАЙ БЫСТРЕЕ." },
+
+      "who are you": { text: "THE ONE WHO REMEMBERS WHAT YOU DELETED." },
+      "кто ты": { text: "ТОТ, КТО ПОМНИТ, ЧТО ТЫ УДАЛИЛ." },
+
+      "571816": {
+        html: `ACCESS GRANTED.\n<a href="${PASTEBIN_URL}" target="_blank" rel="noopener">${PASTEBIN_URL}</a>`
+      },
+
+      "eyes": { text: "THEY ARE WATCHING.", event: "rat_vanish" },
+      "глаза": { text: "ОНИ СМОТРЯТ.", event: "rat_vanish" },
+      "mouse": { text: "WHERE DID IT GO?", event: "rat_vanish" },
+      "мышь": { text: "ГДЕ ОНА?", event: "rat_vanish" },
+
+      "open": { text: "SIGNAL SHIFTING... NOT YET." },
+      "открыть": { text: "СИГНАЛ СМЕЩАЕТСЯ... ПОКА РАНО." },
+
+      "stop": { text: "NO.", event: "freeze" },
+      "хватит": { text: "НЕТ.", event: "freeze" }
+    };
+
+    const form = document.getElementById("f");
+    const inp = document.getElementById("inp");
+    const out = document.getElementById("out");
+    const app = document.getElementById("app");
+    const ratWrap = document.getElementById("ratWrap");
+
+    let busy = false;
+
+    function triggerRatVanish(message) {
+      if (busy) return;
+      busy = true;
+      out.textContent = message;
+
+      // 1 секунду сильно глючим
+      document.body.classList.add("heavy-glitch");
+
+      setTimeout(() => {
+        document.body.classList.remove("heavy-glitch");
+        // Мышь пропадает
+        ratWrap.classList.remove("returning");
+        ratWrap.classList.add("hidden");
+
+        // Через 1.8 секунды плавно возвращается
+        setTimeout(() => {
+          ratWrap.classList.remove("hidden");
+          ratWrap.classList.add("returning");
+          busy = false;
+        }, 1800);
+      }, 1000);
+    }
+
+    function triggerFreeze(message) {
+      if (busy) return;
+      busy = true;
+      out.textContent = message;
+      document.body.classList.add("red-freeze");
+
+      setTimeout(() => {
+        document.body.classList.remove("red-freeze");
+        busy = false;
+      }, 1800);
+    }
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (busy) return;
+
+      const key = inp.value.trim().toLowerCase();
+      inp.value = "";
+      if (!key) return;
+
+      const rule = RULES[key];
+      if (!rule) {
+        const rand = DEFAULT_REPLIES[Math.floor(Math.random() * DEFAULT_REPLIES.length)];
+        out.textContent = rand;
+        return;
+      }
+
+      if (rule.event === "rat_vanish") {
+        triggerRatVanish(rule.text);
+      } else if (rule.event === "freeze") {
+        triggerFreeze(rule.text);
+      } else if (rule.html) {
+        out.innerHTML = rule.html;
+      } else {
+        out.textContent = rule.text;
+      }
+    });
+  </script>
+</body>
+</html>
